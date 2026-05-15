@@ -21,6 +21,9 @@ type GroupGuest = {
 export default function BookingForm({ startDate, endDate }: BookingFormProps) {
   // Steuert, ob es sich um eine Einzel- oder Gruppenbuchung handelt.
   const [bookingType, setBookingType] = useState<BookingType>("single");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [successMessage, setSuccessMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
 
   // Daten des Hauptgastes.
   const [mainGuestName, setMainGuestName] = useState("");
@@ -45,6 +48,10 @@ export default function BookingForm({ startDate, endDate }: BookingFormProps) {
       phone: "",
     },
   ]);
+
+  const inputClass =
+    "mt-1 w-full rounded-lg border border-stone-200 bg-white px-3 py-2.5 text-sm text-stone-950 outline-none transition focus:border-green-700 focus:ring-4 focus:ring-green-700/10";
+  const labelClass = "block text-sm font-medium text-stone-700";
 
   // Fügt einen weiteren leeren Teilnehmer zur Gruppenliste hinzu.
   function addGroupGuest() {
@@ -81,29 +88,32 @@ export default function BookingForm({ startDate, endDate }: BookingFormProps) {
     );
   }
 
-  function handlePrepareBooking() {
+  async function handlePrepareBooking() {
+    setSuccessMessage("");
+    setErrorMessage("");
+
     // Sicherheitsprüfung: Ohne Zeitraum soll keine Anfrage vorbereitet werden.
     if (!startDate || !endDate) {
-      alert("Bitte wähle zuerst einen Buchungszeitraum aus.");
+      setErrorMessage("Bitte wähle zuerst einen Buchungszeitraum aus.");
       return;
     }
 
     // Pflichtfeld: Name des Hauptgastes.
     if (!mainGuestName.trim()) {
-      alert("Bitte gib den Namen des Hauptgastes ein.");
+      setErrorMessage("Bitte gib den Namen des Hauptgastes ein.");
       return;
     }
 
     // Pflichtfeld: E-Mail-Adresse.
     if (!mainGuestEmail.trim()) {
-      alert("Bitte gib eine E-Mail-Adresse ein.");
+      setErrorMessage("Bitte gib eine E-Mail-Adresse ein.");
       return;
     }
 
     // Einfache E-Mail-Prüfung.
     // Später ersetzen wir das durch eine bessere Validierung mit Zod.
     if (!mainGuestEmail.includes("@")) {
-      alert("Bitte gib eine gültige E-Mail-Adresse ein.");
+      setErrorMessage("Bitte gib eine gültige E-Mail-Adresse ein.");
       return;
     }
 
@@ -112,7 +122,7 @@ export default function BookingForm({ startDate, endDate }: BookingFormProps) {
 
     // Personenanzahl muss mindestens 1 sein.
     if (!guestsAsNumber || guestsAsNumber < 1) {
-      alert("Bitte gib eine gültige Personenanzahl ein.");
+      setErrorMessage("Bitte gib eine gültige Personenanzahl ein.");
       return;
     }
 
@@ -142,135 +152,159 @@ export default function BookingForm({ startDate, endDate }: BookingFormProps) {
     };
 
     console.log("Buchungsdaten:", bookingData);
-    alert("Die Buchungsdaten sind vollständig und wurden testweise vorbereitet.");
+
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch("/api/bookings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(bookingData),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        const errors = Array.isArray(result.errors)
+          ? result.errors.join("\n")
+          : "Die Buchungsanfrage konnte nicht verarbeitet werden.";
+
+        setErrorMessage(errors);
+        return;
+      }
+
+      setSuccessMessage(result.message);
+    } catch {
+      setErrorMessage("Die Buchungsanfrage konnte nicht gesendet werden.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
-    <form className="rounded-xl border border-stone-200 bg-white p-5">
-      <h2 className="text-xl font-semibold text-stone-900">
-        Buchungsdaten eintragen
-      </h2>
-
-      <p className="mt-2 text-sm text-stone-600">
-        Der ausgewählte Zeitraum wird später zusammen mit den Gästedaten
-        übermittelt.
-      </p>
+    <form className="rounded-lg border border-stone-200 bg-white p-5 shadow-sm">
+      <div>
+        <p className="text-sm font-semibold text-green-700">Anfrage</p>
+        <h2 className="mt-1 text-2xl font-semibold text-stone-950">
+          Buchungsdaten
+        </h2>
+      </div>
 
       <div className="mt-6 grid gap-4">
         <div>
-          <label className="block text-sm font-medium text-stone-700">
-            Anreise
-          </label>
+          <label className={labelClass}>Anreise</label>
           <input
             type="text"
             value={startDate}
             readOnly
-            className="mt-1 w-full rounded-lg border border-stone-300 bg-stone-100 px-3 py-2"
+            className="mt-1 w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2.5 text-sm font-medium text-stone-700"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-stone-700">
-            Abreise
-          </label>
+          <label className={labelClass}>Abreise</label>
           <input
             type="text"
             value={endDate}
             readOnly
-            className="mt-1 w-full rounded-lg border border-stone-300 bg-stone-100 px-3 py-2"
+            className="mt-1 w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2.5 text-sm font-medium text-stone-700"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-stone-700">
-            Buchungstyp
-          </label>
-          <select
-            value={bookingType}
-            onChange={(event) =>
-              setBookingType(event.target.value as BookingType)
-            }
-            className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2"
-          >
-            <option value="single">Einzelperson</option>
-            <option value="group">Gruppe</option>
-          </select>
+          <p className={labelClass}>Buchungstyp</p>
+          <div className="mt-1 grid grid-cols-2 rounded-lg border border-stone-200 bg-stone-50 p-1">
+            <button
+              type="button"
+              onClick={() => setBookingType("single")}
+              className={`rounded-md px-3 py-2 text-sm font-semibold transition ${
+                bookingType === "single"
+                  ? "bg-white text-stone-950 shadow-sm"
+                  : "text-stone-600 hover:text-stone-950"
+              }`}
+            >
+              Einzelperson
+            </button>
+            <button
+              type="button"
+              onClick={() => setBookingType("group")}
+              className={`rounded-md px-3 py-2 text-sm font-semibold transition ${
+                bookingType === "group"
+                  ? "bg-white text-stone-950 shadow-sm"
+                  : "text-stone-600 hover:text-stone-950"
+              }`}
+            >
+              Gruppe
+            </button>
+          </div>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-stone-700">
-            Name des Hauptgastes
-          </label>
+          <label className={labelClass}>Name des Hauptgastes</label>
           <input
             type="text"
             value={mainGuestName}
             onChange={(event) => setMainGuestName(event.target.value)}
             placeholder="Max Mustermann"
-            className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2"
+            className={inputClass}
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-stone-700">
-            E-Mail-Adresse
-          </label>
+          <label className={labelClass}>E-Mail-Adresse</label>
           <input
             type="email"
             value={mainGuestEmail}
             onChange={(event) => setMainGuestEmail(event.target.value)}
             placeholder="max@example.com"
-            className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2"
+            className={inputClass}
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-stone-700">
-            Telefonnummer
-          </label>
+          <label className={labelClass}>Telefonnummer</label>
           <input
             type="tel"
             value={mainGuestPhone}
             onChange={(event) => setMainGuestPhone(event.target.value)}
             placeholder="+49 ..."
-            className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2"
+            className={inputClass}
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-stone-700">
-            Anzahl Personen
-          </label>
+          <label className={labelClass}>Anzahl Personen</label>
           <input
             type="number"
             min="1"
             value={numberOfGuests}
             onChange={(event) => setNumberOfGuests(event.target.value)}
-            className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2"
+            className={inputClass}
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-stone-700">
-            Bemerkung
-          </label>
+          <label className={labelClass}>Bemerkung</label>
           <textarea
             rows={4}
             value={message}
             onChange={(event) => setMessage(event.target.value)}
             placeholder="Besondere Wünsche, Fragen oder Hinweise..."
-            className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2"
+            className={inputClass}
           />
         </div>
 
         {bookingType === "group" ? (
-          <div className="rounded-xl border border-green-200 bg-green-50 p-5">
+          <div className="rounded-lg border border-stone-200 bg-stone-50 p-4">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <h3 className="text-lg font-semibold text-green-900">
+                <h3 className="font-semibold text-stone-950">
                   Teilnehmerdaten
                 </h3>
 
-                <p className="mt-1 text-sm text-green-800">
+                <p className="mt-1 text-sm text-stone-600">
                   Erfasse hier die weiteren Personen der Gruppe.
                 </p>
               </div>
@@ -278,7 +312,7 @@ export default function BookingForm({ startDate, endDate }: BookingFormProps) {
               <button
                 type="button"
                 onClick={addGroupGuest}
-                className="rounded-lg bg-white px-3 py-2 text-sm font-semibold text-green-800 ring-1 ring-green-300 hover:bg-green-100"
+                className="rounded-lg bg-white px-3 py-2 text-sm font-semibold text-green-800 ring-1 ring-stone-200 hover:bg-green-50"
               >
                 + Teilnehmer
               </button>
@@ -288,7 +322,7 @@ export default function BookingForm({ startDate, endDate }: BookingFormProps) {
               {groupGuests.map((guest, index) => (
                 <div
                   key={guest.id}
-                  className="rounded-xl border border-green-200 bg-white p-4"
+                  className="rounded-lg border border-stone-200 bg-white p-4"
                 >
                   <div className="mb-4 flex items-center justify-between gap-4">
                     <h4 className="font-semibold text-stone-900">
@@ -322,7 +356,7 @@ export default function BookingForm({ startDate, endDate }: BookingFormProps) {
                           )
                         }
                         placeholder="Erika"
-                        className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2"
+                        className={inputClass}
                       />
                     </div>
 
@@ -341,7 +375,7 @@ export default function BookingForm({ startDate, endDate }: BookingFormProps) {
                           )
                         }
                         placeholder="Musterfrau"
-                        className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2"
+                        className={inputClass}
                       />
                     </div>
 
@@ -360,7 +394,7 @@ export default function BookingForm({ startDate, endDate }: BookingFormProps) {
                           )
                         }
                         placeholder="erika@example.com"
-                        className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2"
+                        className={inputClass}
                       />
                     </div>
 
@@ -379,7 +413,7 @@ export default function BookingForm({ startDate, endDate }: BookingFormProps) {
                           )
                         }
                         placeholder="+49 ..."
-                        className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2"
+                        className={inputClass}
                       />
                     </div>
                   </div>
@@ -389,12 +423,27 @@ export default function BookingForm({ startDate, endDate }: BookingFormProps) {
           </div>
         ) : null}
 
+        {errorMessage ? (
+          <p className="whitespace-pre-line rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
+            {errorMessage}
+          </p>
+        ) : null}
+
+        {successMessage ? (
+          <p className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800">
+            {successMessage}
+          </p>
+        ) : null}
+
         <button
           type="button"
           onClick={handlePrepareBooking}
-          className="rounded-lg bg-green-700 px-4 py-3 font-semibold text-white hover:bg-green-800"
+          disabled={isSubmitting}
+          className="rounded-lg bg-green-700 px-4 py-3 font-semibold text-white shadow-sm hover:bg-green-800 disabled:cursor-not-allowed disabled:bg-stone-300"
         >
-          Buchungsanfrage vorbereiten
+          {isSubmitting
+            ? "Buchungsanfrage wird gesendet..."
+            : "Buchungsanfrage vorbereiten"}
         </button>
       </div>
     </form>
