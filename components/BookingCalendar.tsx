@@ -20,7 +20,7 @@ export default function BookingCalendar({ onDateSelect }: BookingCalendarProps) 
   }
 
   return (
-    <div className="rounded-xl border border-stone-200 bg-white p-4">
+    <div className="overflow-hidden rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
       <FullCalendar
         plugins={[dayGridPlugin, interactionPlugin]}
         initialView="dayGridMonth"
@@ -39,11 +39,13 @@ export default function BookingCalendar({ onDateSelect }: BookingCalendarProps) 
             title: "Belegt",
             start: "2026-07-10",
             end: "2026-07-15",
+            color: "#2563eb",
           },
           {
             title: "Angefragt",
             start: "2026-08-03",
             end: "2026-08-06",
+            color: "#d97706",
           },
         ]}
       />

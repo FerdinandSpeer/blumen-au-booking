@@ -2,54 +2,71 @@ import Link from "next/link";
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-stone-50 p-8">
-      <section className="mx-auto max-w-4xl rounded-2xl bg-white p-8 shadow">
-        <p className="text-sm font-medium uppercase tracking-wide text-green-700">
-          Ferienhaus Blumen-Au
-        </p>
+    <main className="min-h-screen bg-stone-50">
+      <section className="blumen-hero min-h-[76vh] px-6 py-6 text-white">
+        <nav className="mx-auto flex max-w-6xl items-center justify-between">
+          <Link href="/" className="text-lg font-semibold">
+            Blumen-Au
+          </Link>
 
-        <h1 className="mt-3 text-4xl font-bold text-stone-900">
-          Buchungsanfrage für unser Ferienhaus
-        </h1>
-
-        <p className="mt-4 text-lg text-stone-700">
-          Willkommen im Buchungssystem für das Ferienhaus Blumen-Au. Hier können
-          Gäste später freie Zeiträume prüfen und eine Buchungsanfrage stellen.
-        </p>
-
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          <div className="rounded-xl border border-stone-200 p-5">
-            <h2 className="font-semibold text-stone-900">1. Zeitraum wählen</h2>
-            <p className="mt-2 text-sm text-stone-600">
-              Gäste sehen freie und belegte Zeiträume im Kalender.
-            </p>
+          <div className="flex gap-2">
+            <Link
+              href="/booking"
+              className="rounded-full bg-white/15 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/25 backdrop-blur hover:bg-white/25"
+            >
+              Buchung
+            </Link>
+            <Link
+              href="/admin"
+              className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-stone-900 hover:bg-stone-100"
+            >
+              Admin
+            </Link>
           </div>
+        </nav>
 
-          <div className="rounded-xl border border-stone-200 p-5">
-            <h2 className="font-semibold text-stone-900">2. Daten eintragen</h2>
-            <p className="mt-2 text-sm text-stone-600">
-              Einzelpersonen oder Gruppen können ihre Buchungsdaten erfassen.
+        <div className="mx-auto flex max-w-6xl flex-1 items-end pt-28">
+          <div className="max-w-2xl pb-10">
+            <p className="text-sm font-semibold uppercase text-amber-100">
+              Ferienhaus Blumen-Au
             </p>
-          </div>
+            <h1 className="mt-4 text-5xl font-bold leading-tight md:text-6xl">
+              Ruhig buchen. Klar anfragen.
+            </h1>
+            <p className="mt-5 max-w-xl text-lg leading-8 text-stone-100">
+              Wähle deinen Zeitraum, sende deine Anfrage und behalte den Stand
+              später im Adminbereich im Blick.
+            </p>
 
-          <div className="rounded-xl border border-stone-200 p-5">
-            <h2 className="font-semibold text-stone-900">3. Anfrage senden</h2>
-            <p className="mt-2 text-sm text-stone-600">
-              Der Admin erhält die Anfrage und kann sie bestätigen oder ablehnen.
-            </p>
+            <Link
+              href="/booking"
+              className="mt-8 inline-flex rounded-full bg-green-600 px-6 py-3 font-semibold text-white shadow-lg shadow-green-950/25 hover:bg-green-700"
+            >
+              Zeitraum auswählen
+            </Link>
           </div>
         </div>
+      </section>
 
-        <div className="mt-8 flex items-center justify-between rounded-xl bg-green-50 p-5 text-green-900">
-  <p>Der nächste Schritt ist der Buchungskalender.</p>
-
-  <Link
-    href="/booking"
-    className="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800"
-  >
-    Zur Buchungsanfrage
-  </Link>
-</div>
+      <section className="px-6 py-12">
+        <div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-3">
+          {[
+            ["01", "Zeitraum", "Kalender öffnen und gewünschte Tage markieren."],
+            ["02", "Anfrage", "Daten für Einzelperson oder Gruppe eintragen."],
+            ["03", "Prüfung", "Anfrage im Adminbereich bestätigen oder ablehnen."],
+          ].map(([step, title, text]) => (
+            <div
+              key={step}
+              className="rounded-lg border border-stone-200 bg-white p-5 shadow-sm"
+            >
+              <p className="text-sm font-bold text-green-700">{step}</p>
+              <h2 className="mt-3 text-lg font-semibold text-stone-950">
+                {title}
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-stone-600">{text}</p>
+            </div>
+          ))}
+        </div>
       </section>
     </main>
   );
